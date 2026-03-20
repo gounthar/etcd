@@ -1,0 +1,46 @@
+name: Alt Arch Riscv64
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build etcd (riscv64)
+    runs-on: ubuntu-24.04-riscv
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build server
+        run: |
+          go version
+          time go build -o etcd-server ./server/
+
+      - name: Build etcdctl
+        run: |
+          time go build -o etcdctl-bin ./etcdctl/
+
+      - name: Build etcdutl
+        run: |
+          time go build -o etcdutl-bin ./etcdutl/
+
+      - name: Verify
+        env:
+          ETCD_UNSUPPORTED_ARCH: riscv64
+        run: |
+          ./etcd-server --version
+          ./etcdctl-bin version
+          ./etcdutl-bin --version
+          file etcd-server etcdctl-bin etcdutl-bin
